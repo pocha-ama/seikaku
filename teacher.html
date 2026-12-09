@@ -87,11 +87,6 @@ textarea{width:100%;height:110px;font-family:monospace;font-size:13px}
         <p id="forerNote" class="note" style="display:none;font-size:17px;color:var(--ink)">Forer (1949)：学生39名の平均 <b>4.26</b>【要確認】</p>
       </div>
     </div>
-    <div class="box" style="margin-top:16px">
-      <h2>表示されたタイプごとの評定</h2>
-      <p class="note">タイプは，回答とは無関係に無作為に表示したもの。種明かしの後に見せることを想定。</p>
-      <table id="bytype"></table>
-    </div>
     <details style="margin-top:22px">
       <summary class="note">スプレッドシートを読み込めないとき／リハーサル用</summary>
       <p class="note" style="margin-top:8px">スプレッドシートの「ファイル → ダウンロード → カンマ区切り形式（.csv）」で保存したファイルを読み込めます。</p>
@@ -106,9 +101,7 @@ textarea{width:100%;height:110px;font-family:monospace;font-size:13px}
   <section class="panel" id="p-truth">
     <h2>全員に表示された診断文</h2>
     <div class="forer" id="forer"></div>
-    <p class="note" style="margin-top:10px">どの質問にどう答えても，この文章が表示される。タイプ名（8種類）は回答とは無関係に，端末ごとに無作為に選ばれる。質問への回答はどこにも送信・保存していない（送信されるのは当たり度の評定とタイプ名のみ）。</p>
-    <h3>表示されるタイプ（8種類）</h3>
-    <table id="types"></table>
+    <p class="note" style="margin-top:10px">どの質問にどう答えても，この文章が表示される。質問への回答はどこにも送信・保存していない（送信されるのは当たり度の評定のみ）。</p>
   </section>
 
   <!-- ④ Big Five QR -->
@@ -131,24 +124,14 @@ textarea{width:100%;height:110px;font-family:monospace;font-size:13px}
    SHEET_URL : 評定フォームの回答が入るGoogleスプレッドシートのURL
                （共有を「リンクを知っている全員：閲覧者」にしておく）
    ========================================================= */
-const SHEET_URL = "https://docs.google.com/spreadsheets/d/1aAxIpe7mCVon3uXRzCRS3piw6GD2FUykNFUi132XHvo/edit?usp=sharing";
+const SHEET_URL = "";
 
 /* ---------------- 以下は書き換え不要 ---------------- */
 const FORER = [
-  "あなたは他人から好かれたい，賞賛してほしいと思っており，それにかかわらず自己を批判する傾向にあります。",
-  "また，あなたは弱みを持っているときでも，それを普段は克服することができます。",
-  "あなたは使われず生かしきれていない才能をかなり持っています。",
-  "外見的には規律正しく自制的ですが，内心ではくよくよしたり不安になる傾向があります。",
-  "正しい判断や正しい行動をしたのかどうか真剣な疑問を持つときがあります。",
-  "あなたはある程度の変化や多様性を好み，制約や限界に直面したときには不満を抱きます。",
-  "そのうえ，あなたは独自の考えを持っていることを誇りに思い，十分な根拠もない他人の意見を聞き入れることはありません。",
-  "しかし，あなたは他人に自分のことをさらけ出しすぎるのも賢明でないことにも気付いています。",
-  "あなたは外向的・社交的で愛想がよいときもありますが，その一方で内向的で用心深く遠慮がちなときもあります。",
-  "あなたの願望にはやや非現実的な傾向のものもあります。"
-];
-const TYPES = [
-  ["Q-I","静かな探求者"],["R-S","繊細な分析家"],["F-A","柔軟な観察者"],["C-D","慎重な挑戦者"],
-  ["I-R","内省する理想家"],["W-P","穏やかな開拓者"],["S-T","自由な思索家"],["E-H","誠実な夢想家"]
+  "あなたは他人から好かれたい，賞賛してほしいと思っており，それにかかわらず自己を批判する傾向にあります。また，あなたは弱みを持っているときでも，それを普段は克服することができます。あなたは使われず生かしきれていない才能をかなり持っています。",
+  "外見的には規律正しく自制的ですが，内心ではくよくよしたり不安になる傾向があります。正しい判断や正しい行動をしたのかどうか真剣な疑問を持つときがあります。",
+  "あなたはある程度の変化や多様性を好み，制約や限界に直面したときには不満を抱きます。そのうえ，あなたは独自の考えを持っていることを誇りに思い，十分な根拠もない他人の意見を聞き入れることはありません。しかし，あなたは他人に自分のことをさらけ出しすぎるのも賢明でないことにも気付いています。",
+  "あなたは外向的・社交的で愛想がよいときもありますが，その一方で内向的で用心深く遠慮がちなときもあります。あなたの願望にはやや非現実的な傾向のものもあります。"
 ];
 
 /* ---------- タブ ---------- */
@@ -177,8 +160,7 @@ makeQR("./", "qr-fbpi", "url-fbpi");
 makeQR("./big5.html", "qr-big5", "url-big5");
 
 /* ---------- 種明かし ---------- */
-document.getElementById("forer").textContent = FORER.join("");
-document.getElementById("types").innerHTML = `<tr><th>記号</th><th>タイプ名</th></tr>` + TYPES.map(([c, n]) => `<tr><td>${c} 型</td><td>${n}</td></tr>`).join("");
+document.getElementById("forer").innerHTML = FORER.map(p => `<p style="margin:0 0 14px">${p}</p>`).join("");
 document.getElementById("showForer").onclick = e => {
   const el = document.getElementById("forerNote"), on = el.style.display === "none";
   el.style.display = on ? "block" : "none";
@@ -189,7 +171,7 @@ document.getElementById("showForer").onclick = e => {
 /* ---------- データの読み込み ---------- */
 let lastRows = null, timer = null;
 const statusEl = document.getElementById("status");
-const COLS = {time: "タイムスタンプ", id: "ID", type: "タイプ", rating: "評定"};
+const COLS = {time: "タイムスタンプ", id: "ID", rating: "評定"};
 function findCols(labels){
   const idx = {};
   for (const [k, word] of Object.entries(COLS)) idx[k] = labels.findIndex(l => String(l || "").includes(word));
@@ -213,7 +195,7 @@ function toRecords(labels, rows){
   rows.forEach((r, i) => {
     const v = parseInt(String(get(r, "rating")).replace(/[^0-9]/g, ""), 10);
     if (isNaN(v) || v < 0 || v > 5) return;
-    const rec = {time: parseTime(get(r, "time")), id: String(get(r, "id") || "row" + i), type: String(get(r, "type") || "").trim(), rating: v};
+    const rec = {time: parseTime(get(r, "time")), id: String(get(r, "id") || "row" + i), rating: v};
     byId.set(rec.id, rec);
   });
   return [...byId.values()];
@@ -307,12 +289,6 @@ function draw(){
     `<span class="lab">平均</span><span class="v">${f2(mean(rows.map(r => r.rating)))}</span>` +
     `<span class="lab">4または5と答えた人</span><span class="v">${n ? Math.round(hi / n * 100) + "%" : "–"}</span>`;
 
-  let t = `<tr><th class="l">タイプ</th><th>人数</th><th>平均</th></tr>`;
-  TYPES.forEach(([c, name]) => {
-    const S = rows.filter(r => r.type === name);
-    t += `<tr><td class="l">${name}（${c} 型）</td><td>${S.length}</td><td>${f2(mean(S.map(r => r.rating)))}</td></tr>`;
-  });
-  document.getElementById("bytype").innerHTML = t;
 }
 
 /* ---------- ボタン ---------- */
@@ -334,7 +310,7 @@ document.getElementById("demo").onclick = () => {
   for (let i = 0; i < 60; i++){
     let u = Math.random() * w.reduce((a, b) => a + b), k = 0;
     while (u > w[k]) { u -= w[k]; k++; }
-    rows.push(["", "demo" + i, TYPES[Math.floor(Math.random() * TYPES.length)][1], String(k)]);
+    rows.push(["", "demo" + i, "", String(k)]);
   }
   useData(labels, rows, "仮データ");
 };
