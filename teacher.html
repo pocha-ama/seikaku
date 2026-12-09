@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第11回 性格 デモ 教員用</title>
+<style>
+:root{--bg:#F4EDE1;--card:#FFFBF4;--ink:#2A2119;--sub:#6B5B4B;--accent:#B5532A;--accent2:#2E6B6E;--line:#E2D5C1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:24px;margin:8px 0 12px}
+h3{font-size:19px;margin:22px 0 8px}
+p{line-height:1.7;margin:0 0 10px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.tabs button,.ctl button{border-radius:10px;padding:11px 18px;font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid var(--line);cursor:pointer;font-family:inherit}
+.tabs button.on,.ctl button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{display:none}.panel.on{display:block}
+.qrbox{display:flex;gap:36px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.qr{background:#fff;padding:16px;border-radius:12px}
+.qr svg{display:block}
+.big{font-size:34px;font-weight:800;margin:0 0 8px}
+.url{font-size:18px;word-break:break-all;color:var(--accent2);font-weight:700}
+.rules{font-size:20px;line-height:1.9;margin-top:10px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.ctl label{font-size:15px}
+.ctl input{font-size:16px;padding:6px;border-radius:8px;border:1px solid var(--line)}
+.status{font-size:14px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.stat{display:grid;grid-template-columns:1fr auto;gap:8px 18px;font-size:19px;align-items:baseline}
+.stat .lab{font-weight:700}
+.stat .v{font-size:28px;font-weight:800;text-align:right;color:var(--accent)}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:17px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center}
+th{background:#EDE3D1}
+td.l,th.l{text-align:left}
+.note{font-size:14px;color:var(--sub)}
+.forer{font-size:20px;line-height:2;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+textarea{width:100%;height:110px;font-family:monospace;font-size:13px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>第11回「性格」デモ 教員用ページ</h1>
+  <p class="note">QRコードと結果を映すときは，このページを全画面にしてください。「種明かし」タブは，お詫びと説明の前には映さないでください。</p>
+
+  <div class="tabs">
+    <button data-tab="fbpi" class="on">① 診断のQRコード</button>
+    <button data-tab="res">② 当たり度の結果</button>
+    <button data-tab="truth">③ 種明かし</button>
+    <button data-tab="big5">④ ビッグ・ファイブのQRコード</button>
+  </div>
+
+  <!-- ① FBPI QR -->
+  <section class="panel on" id="p-fbpi">
+    <div class="qrbox">
+      <div class="qr" id="qr-fbpi"></div>
+      <div>
+        <p class="big">FBPI 機能的行動パーソナリティ検査</p>
+        <p class="url" id="url-fbpi"></p>
+        <div class="rules">名前は入力しない／成績には関係しない<br>診断結果は周りと見せ合わない<br>最後に当たり度を選び，<b>フォームの「送信」</b>まで押す</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 結果 -->
+  <section class="panel" id="p-res">
+    <div class="ctl">
+      <button id="reload">最新の結果を読み込む</button>
+      <button id="auto">自動更新：オフ</button>
+      <label>集計の開始時刻 <input type="time" id="since"></label>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="grid">
+      <div class="box">
+        <h2>診断結果はどのくらい当たっていたか</h2>
+        <svg id="chart" viewBox="0 0 760 420" width="100%" role="img" aria-label="当たり度の評定の分布"></svg>
+      </div>
+      <div class="box">
+        <h2>集計</h2>
+        <div class="stat" id="stats"></div>
+        <p class="note" style="margin-top:14px">評定：0（まったく当たっていない）〜 5（非常によく当たっている）。<br>同じ端末から2回送信された場合は，後のものだけを数える。</p>
+        <div class="ctl" style="margin-top:10px"><button id="showForer">Forer (1949) の値を表示</button></div>
+        <p id="forerNote" class="note" style="display:none;font-size:17px;color:var(--ink)">Forer (1949)：学生39名の平均 <b>4.26</b>【要確認】</p>
+      </div>
+    </div>
+    <div class="box" style="margin-top:16px">
+      <h2>表示されたタイプごとの評定</h2>
+      <p class="note">タイプは，回答とは無関係に無作為に表示したもの。種明かしの後に見せることを想定。</p>
+      <table id="bytype"></table>
+    </div>
+    <details style="margin-top:22px">
+      <summary class="note">スプレッドシートを読み込めないとき／リハーサル用</summary>
+      <p class="note" style="margin-top:8px">スプレッドシートの「ファイル → ダウンロード → カンマ区切り形式（.csv）」で保存したファイルを読み込めます。</p>
+      <input type="file" id="csvfile" accept=".csv,text/csv">
+      <p class="note" style="margin-top:12px">または，CSVの中身を貼り付けて「貼り付けを読み込む」。</p>
+      <textarea id="csvtext"></textarea>
+      <div class="ctl" style="margin-top:8px"><button id="csvbtn">貼り付けを読み込む</button><button id="demo">リハーサル用の仮データ（60人）</button></div>
+    </details>
+  </section>
+
+  <!-- ③ 種明かし -->
+  <section class="panel" id="p-truth">
+    <h2>全員に表示された診断文</h2>
+    <div class="forer" id="forer"></div>
+    <p class="note" style="margin-top:10px">どの質問にどう答えても，この文章が表示される。タイプ名（8種類）は回答とは無関係に，端末ごとに無作為に選ばれる。質問への回答はどこにも送信・保存していない（送信されるのは当たり度の評定とタイプ名のみ）。</p>
+    <h3>表示されるタイプ（8種類）</h3>
+    <table id="types"></table>
+  </section>
+
+  <!-- ④ Big Five QR -->
+  <section class="panel" id="p-big5">
+    <div class="qrbox">
+      <div class="qr" id="qr-big5"></div>
+      <div>
+        <p class="big">ビッグ・ファイブ尺度（60項目）</p>
+        <p class="url" id="url-big5"></p>
+        <div class="rules">回答はどこにも送信されない<br>語の順番は一人ひとり異なる<br>終わると5つの得点が表示される</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="qrcode.js"></script>
+<script>
+/* =========================================================
+   設定（ここだけ書き換えてください）
+   SHEET_URL : 評定フォームの回答が入るGoogleスプレッドシートのURL
+               （共有を「リンクを知っている全員：閲覧者」にしておく）
+   ========================================================= */
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/1aAxIpe7mCVon3uXRzCRS3piw6GD2FUykNFUi132XHvo/edit?usp=sharing";
+
+/* ---------------- 以下は書き換え不要 ---------------- */
+const FORER = [
+  "あなたは他人から好かれたい，賞賛してほしいと思っており，それにかかわらず自己を批判する傾向にあります。",
+  "また，あなたは弱みを持っているときでも，それを普段は克服することができます。",
+  "あなたは使われず生かしきれていない才能をかなり持っています。",
+  "外見的には規律正しく自制的ですが，内心ではくよくよしたり不安になる傾向があります。",
+  "正しい判断や正しい行動をしたのかどうか真剣な疑問を持つときがあります。",
+  "あなたはある程度の変化や多様性を好み，制約や限界に直面したときには不満を抱きます。",
+  "そのうえ，あなたは独自の考えを持っていることを誇りに思い，十分な根拠もない他人の意見を聞き入れることはありません。",
+  "しかし，あなたは他人に自分のことをさらけ出しすぎるのも賢明でないことにも気付いています。",
+  "あなたは外向的・社交的で愛想がよいときもありますが，その一方で内向的で用心深く遠慮がちなときもあります。",
+  "あなたの願望にはやや非現実的な傾向のものもあります。"
+];
+const TYPES = [
+  ["Q-I","静かな探求者"],["R-S","繊細な分析家"],["F-A","柔軟な観察者"],["C-D","慎重な挑戦者"],
+  ["I-R","内省する理想家"],["W-P","穏やかな開拓者"],["S-T","自由な思索家"],["E-H","誠実な夢想家"]
+];
+
+/* ---------- タブ ---------- */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.tab));
+  if (b.dataset.tab === "res" && !lastRows) loadSheet();
+});
+
+/* ---------- QR ---------- */
+function makeQR(path, boxId, urlId){
+  const url = new URL(path, location.href).href;
+  document.getElementById(urlId).textContent = url;
+  const box = document.getElementById(boxId);
+  if (location.protocol === "file:"){
+    box.style.maxWidth = "380px";
+    box.innerHTML = "<b>このページはパソコンの中のファイルとして開かれています。</b><br>GitHub Pagesの公開URL（https://〜.github.io/〜/seikaku/teacher.html）から開き直してください。";
+    return;
+  }
+  if (!window.qrcode){ box.textContent = "qrcode.js が同じフォルダにありません。"; return; }
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  box.innerHTML = q.createSvgTag({cellSize: 10, margin: 0, scalable: true});
+  const svg = box.querySelector("svg"); svg.setAttribute("width", "380"); svg.setAttribute("height", "380");
+}
+makeQR("./", "qr-fbpi", "url-fbpi");
+makeQR("./big5.html", "qr-big5", "url-big5");
+
+/* ---------- 種明かし ---------- */
+document.getElementById("forer").textContent = FORER.join("");
+document.getElementById("types").innerHTML = `<tr><th>記号</th><th>タイプ名</th></tr>` + TYPES.map(([c, n]) => `<tr><td>${c} 型</td><td>${n}</td></tr>`).join("");
+document.getElementById("showForer").onclick = e => {
+  const el = document.getElementById("forerNote"), on = el.style.display === "none";
+  el.style.display = on ? "block" : "none";
+  e.target.textContent = on ? "Forer (1949) の値を隠す" : "Forer (1949) の値を表示";
+  e.target.classList.toggle("on", on);
+};
+
+/* ---------- データの読み込み ---------- */
+let lastRows = null, timer = null;
+const statusEl = document.getElementById("status");
+const COLS = {time: "タイムスタンプ", id: "ID", type: "タイプ", rating: "評定"};
+function findCols(labels){
+  const idx = {};
+  for (const [k, word] of Object.entries(COLS)) idx[k] = labels.findIndex(l => String(l || "").includes(word));
+  if (idx.time < 0) idx.time = 0;
+  return idx;
+}
+function parseTime(v){
+  if (v instanceof Date) return v;
+  const s = String(v || "");
+  let m = s.match(/Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?/);
+  if (m) return new Date(+m[1], +m[2], +m[3], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+  m = s.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0));
+  const d = new Date(s); return isNaN(d) ? null : d;
+}
+function toRecords(labels, rows){
+  const c = findCols(labels);
+  if (c.rating < 0) throw new Error("「評定」の列が見つかりません。フォームの質問文を確認してください。");
+  const get = (r, k) => c[k] >= 0 ? r[c[k]] : "";
+  const byId = new Map();
+  rows.forEach((r, i) => {
+    const v = parseInt(String(get(r, "rating")).replace(/[^0-9]/g, ""), 10);
+    if (isNaN(v) || v < 0 || v > 5) return;
+    const rec = {time: parseTime(get(r, "time")), id: String(get(r, "id") || "row" + i), type: String(get(r, "type") || "").trim(), rating: v};
+    byId.set(rec.id, rec);
+  });
+  return [...byId.values()];
+}
+function sheetId(){ const m = SHEET_URL.match(/\/d\/([a-zA-Z0-9-_]+)/); return m ? m[1] : ""; }
+function loadSheet(){
+  const id = sheetId();
+  if (!id){ statusEl.textContent = "SHEET_URL が未設定です（teacher.html の設定）。下の「読み込めないとき」からCSVも使えます。"; return; }
+  statusEl.textContent = "読み込み中…";
+  const cb = "gv" + Date.now(), s = document.createElement("script");
+  const fail = setTimeout(() => { statusEl.textContent = "読み込めませんでした。スプレッドシートの共有が「リンクを知っている全員：閲覧者」になっているか確認してください。"; cleanup(); }, 12000);
+  function cleanup(){ delete window[cb]; s.remove(); }
+  window[cb] = resp => {
+    clearTimeout(fail); cleanup();
+    if (!resp || resp.status === "error"){
+      statusEl.textContent = "読み込めませんでした：" + ((resp && resp.errors && resp.errors[0] && resp.errors[0].detailed_message) || "共有設定を確認してください");
+      return;
+    }
+    const labels = resp.table.cols.map(c => c.label);
+    const rows = resp.table.rows.map(r => r.c.map(cell => cell ? (cell.v !== null && cell.v !== undefined ? cell.v : (cell.f || "")) : ""));
+    useData(labels, rows, "スプレッドシート");
+  };
+  s.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=responseHandler:${cb}&headers=1&_=${Date.now()}`;
+  s.onerror = () => { clearTimeout(fail); cleanup(); statusEl.textContent = "読み込めませんでした（ネットワーク）。"; };
+  document.body.appendChild(s);
+}
+function parseCSV(text){
+  const out = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){ if (ch === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ","){ row.push(f); f = ""; }
+    else if (ch === "\n" || ch === "\r"){ if (ch === "\r" && text[i+1] === "\n") i++; row.push(f); out.push(row); row = []; f = ""; }
+    else f += ch;
+  }
+  if (f !== "" || row.length){ row.push(f); out.push(row); }
+  return out.filter(r => r.some(x => x !== ""));
+}
+function useCSV(text, src){
+  const t = parseCSV(text.replace(/^﻿/, ""));
+  if (t.length < 1){ statusEl.textContent = "CSVが空です。"; return; }
+  useData(t[0], t.slice(1), src);
+}
+function useData(labels, rows, src){
+  try {
+    lastRows = toRecords(labels, rows);
+    draw();
+    const t = new Date();
+    statusEl.textContent = `${src}から読み込み（${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}:${String(t.getSeconds()).padStart(2,"0")}）`;
+  } catch(e){ statusEl.textContent = e.message; }
+}
+
+/* ---------- 集計と描画 ---------- */
+function filtered(){
+  const v = document.getElementById("since").value;
+  if (!v || !lastRows) return lastRows || [];
+  const [h, m] = v.split(":").map(Number);
+  return lastRows.filter(r => { if (!r.time) return true; const t = new Date(r.time), lim = new Date(t); lim.setHours(h, m, 0, 0); return t >= lim; });
+}
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+const f2 = x => isNaN(x) ? "–" : x.toFixed(2);
+
+function draw(){
+  const rows = filtered(), n = rows.length;
+  const counts = [0,0,0,0,0,0]; rows.forEach(r => counts[r.rating]++);
+  const W = 760, H = 420, L = 70, Rm = 20, T = 34, B = 80;
+  const maxC = Math.max(1, ...counts), top = Math.max(5, Math.ceil(maxC / 5) * 5);
+  const y = v => T + (H - T - B) * (1 - v / top);
+  let svg = "";
+  for (let v = 0; v <= top; v += top / 5){
+    svg += `<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="#E2D5C1"/>`;
+    svg += `<text x="${L-12}" y="${y(v)+6}" text-anchor="end" font-size="17" fill="#6B5B4B">${Math.round(v)}</text>`;
+  }
+  const cw = (W - L - Rm) / 6, bw = cw * .62;
+  counts.forEach((c, k) => {
+    const cx = L + cw * (k + .5);
+    svg += `<rect x="${cx - bw/2}" y="${y(c)}" width="${bw}" height="${y(0) - y(c)}" rx="4" fill="${k >= 4 ? "#B5532A" : "#C9B79C"}"/>`;
+    if (c) svg += `<text x="${cx}" y="${y(c) - 8}" text-anchor="middle" font-size="22" font-weight="800" fill="#2A2119">${c}</text>`;
+    svg += `<text x="${cx}" y="${H - B + 30}" text-anchor="middle" font-size="22" font-weight="700" fill="#2A2119">${k}</text>`;
+  });
+  svg += `<text x="${L}" y="${H - 16}" text-anchor="start" font-size="15" fill="#6B5B4B">まったく当たっていない</text>`;
+  svg += `<text x="${W - Rm}" y="${H - 16}" text-anchor="end" font-size="15" fill="#6B5B4B">非常によく当たっている</text>`;
+  svg += `<text x="22" y="${T + (H - T - B) / 2}" transform="rotate(-90 22 ${T + (H - T - B) / 2})" text-anchor="middle" font-size="16" fill="#6B5B4B">人数</text>`;
+  if (!n) svg += `<text x="${(L+W-Rm)/2}" y="${(H-B)/2}" text-anchor="middle" font-size="20" fill="#6B5B4B">まだ回答がありません</text>`;
+  document.getElementById("chart").innerHTML = svg;
+
+  const hi = rows.filter(r => r.rating >= 4).length;
+  document.getElementById("stats").innerHTML =
+    `<span class="lab">人数</span><span class="v">${n}</span>` +
+    `<span class="lab">平均</span><span class="v">${f2(mean(rows.map(r => r.rating)))}</span>` +
+    `<span class="lab">4または5と答えた人</span><span class="v">${n ? Math.round(hi / n * 100) + "%" : "–"}</span>`;
+
+  let t = `<tr><th class="l">タイプ</th><th>人数</th><th>平均</th></tr>`;
+  TYPES.forEach(([c, name]) => {
+    const S = rows.filter(r => r.type === name);
+    t += `<tr><td class="l">${name}（${c} 型）</td><td>${S.length}</td><td>${f2(mean(S.map(r => r.rating)))}</td></tr>`;
+  });
+  document.getElementById("bytype").innerHTML = t;
+}
+
+/* ---------- ボタン ---------- */
+document.getElementById("reload").onclick = loadSheet;
+document.getElementById("auto").onclick = e => {
+  if (timer){ clearInterval(timer); timer = null; e.target.textContent = "自動更新：オフ"; e.target.classList.remove("on"); }
+  else { loadSheet(); timer = setInterval(loadSheet, 15000); e.target.textContent = "自動更新：15秒ごと"; e.target.classList.add("on"); }
+};
+document.getElementById("since").onchange = () => { if (lastRows) draw(); };
+document.getElementById("csvfile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => useCSV(r.result, "CSVファイル"); r.readAsText(f, "utf-8");
+};
+document.getElementById("csvbtn").onclick = () => useCSV(document.getElementById("csvtext").value, "貼り付けたCSV");
+document.getElementById("demo").onclick = () => {
+  // リハーサル用の仮データ（本番のデータではない）
+  const labels = ["タイムスタンプ", "端末ID", "タイプ", "評定"], rows = [];
+  const w = [1, 2, 5, 14, 24, 14];
+  for (let i = 0; i < 60; i++){
+    let u = Math.random() * w.reduce((a, b) => a + b), k = 0;
+    while (u > w[k]) { u -= w[k]; k++; }
+    rows.push(["", "demo" + i, TYPES[Math.floor(Math.random() * TYPES.length)][1], String(k)]);
+  }
+  useData(labels, rows, "仮データ");
+};
+</script>
+</body>
+</html>

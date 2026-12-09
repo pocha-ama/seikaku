@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FBPI 機能的行動パーソナリティ検査</title>
+<style>
+:root{
+  --bg:#EEF2F6; --card:#FFFFFF; --ink:#1C2633; --sub:#5B6675;
+  --accent:#1F4E79; --accent2:#3B7EA1; --line:#D6DEE7; --soft:#E4ECF4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 56px;min-height:100vh}
+.brand{display:flex;align-items:center;gap:10px;margin:4px 0 2px}
+.logo{width:38px;height:38px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;letter-spacing:.02em}
+.bname{font-size:14px;font-weight:700;color:var(--accent);line-height:1.3}
+.bname span{display:block;font-size:11px;font-weight:600;color:var(--sub)}
+h1{font-size:23px;margin:16px 0 12px;line-height:1.45}
+p{font-size:16px;line-height:1.75;margin:0 0 12px}
+.small{font-size:13px;color:var(--sub);line-height:1.65}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin:12px 0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-size:17px;font-weight:700;
+  background:var(--accent);color:#fff;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit;margin-top:12px}
+.btn:disabled{opacity:.4;cursor:default}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 4px}
+.prog i{display:block;height:100%;background:var(--accent2);transition:width .3s}
+.hud{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 12px 12px;margin:12px 0}
+.item.miss{border-color:#C0392B;box-shadow:0 0 0 2px rgba(192,57,43,.15)}
+.q{font-size:17px;font-weight:700;line-height:1.55;margin:0 4px 12px}
+.scale{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.dot{border:2px solid var(--accent2);background:#fff;border-radius:50%;cursor:pointer;padding:0;flex:none}
+.dot.on{background:var(--accent2)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:8px}
+.loading{text-align:center;padding:60px 0}
+.spin{width:54px;height:54px;border:5px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 22px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.step{font-size:15px;color:var(--sub);min-height:1.6em}
+.type{background:var(--accent);color:#fff;border-radius:14px;padding:22px 18px;margin:12px 0;text-align:center}
+.type .lab{font-size:13px;opacity:.85;margin:0 0 4px}
+.type .nm{font-size:27px;font-weight:800;margin:0 0 4px;letter-spacing:.03em}
+.type .cd{font-size:14px;opacity:.85;margin:0 0 12px}
+.type .tg{font-size:15px;line-height:1.7;margin:0}
+.res p{font-size:16px;line-height:1.95;margin:0}
+h2{font-size:18px;margin:22px 0 6px}
+.rate{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.rate button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:12px 0;font-size:20px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer}
+.rate button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.reset{display:block;margin:30px auto 0;background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline;font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+
+<script>
+/* =========================================================
+   設定（ここだけ書き換えてください）
+   ---------------------------------------------------------
+   FORM_URL : 評定用Googleフォームの回答用URL（…/viewform まで）
+   ENTRY    : 事前入力URLから調べた entry 番号（数字だけ）
+   フォームの質問はすべて「記述式」で、次の3問を作ります。
+     1 端末ID　2 タイプ　3 評定
+   ========================================================= */
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScVydU_1Fil0YBoK0X-YxRWv9iRT98p6lZdfxJimslmNYUYYw/viewform";
+const ENTRY = {
+  id:     "2130353191",   // 質問1「端末ID」
+  type:   "1834773749",   // 質問2「タイプ」
+  rating: "477075075"    // 質問3「評定」
+};
+
+/* ---------------- 以下は書き換え不要 ---------------- */
+const KEY = "fbpi-v1";
+const PER_PAGE = 8;
+
+const ITEMS = [
+  "初対面の人とでも，すぐに打ち解けられる",
+  "物事を決める前に，さまざまな可能性を検討する",
+  "他人の気持ちの変化に敏感である",
+  "計画を立てても，その日の気分で変えることがある",
+  "一人で過ごす時間が必要だと感じる",
+  "新しいことに挑戦するのが好きだ",
+  "周りからの評価が気になる",
+  "自分の考えを曲げたくないと思うことがある",
+  "感情をあまり表に出さないほうだ",
+  "細かいことが気になってしまう",
+  "将来のことを考えて不安になることがある",
+  "人から頼られるとうれしい",
+  "直感で判断することが多い",
+  "決まりごとにしばられるのが苦手だ",
+  "自分には，まだ発揮できていない力があると思う",
+  "集団の中では聞き役になることが多い",
+  "一度決めたことは最後までやり遂げたい",
+  "他人と自分を比べてしまうことがある",
+  "理屈よりも感覚を大切にする",
+  "本音を話せる相手は限られている",
+  "失敗をしばらく引きずることがある",
+  "物事の意味や理由を深く考える",
+  "にぎやかな場所に長くいると疲れる",
+  "周りと違うことをしたいと思う"
+];
+
+const TYPES = [
+  {code:"Q-I", name:"静かな探求者", tag:"表向きは落ち着いていますが，内側には強い探究心と，自分なりのこだわりを秘めています。"},
+  {code:"R-S", name:"繊細な分析家", tag:"周囲をよく観察し，物事の細部や人の気持ちの変化に気づく力を持っています。"},
+  {code:"F-A", name:"柔軟な観察者", tag:"状況に合わせてふるまいを変えられる一方で，自分の軸を失わない強さがあります。"},
+  {code:"C-D", name:"慎重な挑戦者", tag:"新しいことへの意欲を持ちながらも，踏み出す前に十分に考える慎重さを備えています。"},
+  {code:"I-R", name:"内省する理想家", tag:"高い理想を持ち，自分の行動が正しかったかを振り返ることのできる人です。"},
+  {code:"W-P", name:"穏やかな開拓者", tag:"人との調和を大切にしながら，自分の進む道を少しずつ切り開いていきます。"},
+  {code:"S-T", name:"自由な思索家", tag:"型にはまらない発想を持ち，自分の頭で考えることを何より大切にしています。"},
+  {code:"E-H", name:"誠実な夢想家", tag:"誠実で責任感がある一方で，心の中には大きな夢や願いを抱いています。"}
+];
+
+const RESULT = [
+  "あなたは他人から好かれたい，賞賛してほしいと思っており，それにかかわらず自己を批判する傾向にあります。",
+  "また，あなたは弱みを持っているときでも，それを普段は克服することができます。",
+  "あなたは使われず生かしきれていない才能をかなり持っています。",
+  "外見的には規律正しく自制的ですが，内心ではくよくよしたり不安になる傾向があります。",
+  "正しい判断や正しい行動をしたのかどうか真剣な疑問を持つときがあります。",
+  "あなたはある程度の変化や多様性を好み，制約や限界に直面したときには不満を抱きます。",
+  "そのうえ，あなたは独自の考えを持っていることを誇りに思い，十分な根拠もない他人の意見を聞き入れることはありません。",
+  "しかし，あなたは他人に自分のことをさらけ出しすぎるのも賢明でないことにも気付いています。",
+  "あなたは外向的・社交的で愛想がよいときもありますが，その一方で内向的で用心深く遠慮がちなときもあります。",
+  "あなたの願望にはやや非現実的な傾向のものもあります。"
+];
+
+
+/* 状態。質問への回答そのものは保存しない（画面遷移のためにメモリ上だけで持つ） */
+function load(){ try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({screen: state.screen === "result" ? "result" : "intro", id: state.id, type: state.type, rating: state.rating})); } catch(e){} }
+function newState(){
+  return {screen: "intro", page: 0, answers: Array(ITEMS.length).fill(null),
+          id: "f" + Math.random().toString(36).slice(2, 8),
+          type: Math.floor(Math.random() * TYPES.length), rating: null};
+}
+let state = Object.assign(newState(), load() || {});
+if (state.screen !== "result") state.screen = "intro";
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const BRAND = `<div class="brand"><div class="logo">FBPI</div><div class="bname">機能的行動パーソナリティ検査<span>Functional Behavioral Personality Inventory</span></div></div>`;
+
+function render(){
+  save();
+  ({intro: viewIntro, items: viewItems, analyzing: viewAnalyzing, result: viewResult}[state.screen] || viewIntro)();
+  window.scrollTo(0, 0);
+}
+
+function viewIntro(){
+  app.innerHTML = `${BRAND}
+    <h1>あなたの性格の特徴を，<br>${ITEMS.length}の質問から診断します</h1>
+    <div class="card">
+      <p>それぞれの文が，<b>ふだんのあなたにどのくらい当てはまるか</b>を，7段階で答えてください。</p>
+      <p style="margin:0">深く考えすぎず，最初に思い浮かんだものを選ぶのがコツです。所要時間は約3分です。</p>
+    </div>
+    <p class="small">名前は入力しません。成績には関係しません。プライバシー保護のため，診断結果は周りの人と見せ合わないでください。</p>
+    <button class="btn" id="go">診断をはじめる</button>
+    ${resetBtn()}`;
+  document.getElementById("go").onclick = () => { state.screen = "items"; state.page = 0; render(); };
+  bindReset();
+}
+
+function dotSize(v){ return [42, 34, 28, 22, 28, 34, 42][v - 1]; }
+
+function viewItems(){
+  const pages = Math.ceil(ITEMS.length / PER_PAGE), p = state.page;
+  const from = p * PER_PAGE, to = Math.min(ITEMS.length, from + PER_PAGE);
+  let html = `${BRAND}
+    <div class="hud" style="margin-top:14px"><span>${p + 1} / ${pages} ページ</span><span>${from + 1}〜${to} / ${ITEMS.length}</span></div>
+    <div class="prog"><i style="width:${(from / ITEMS.length) * 100}%"></i></div>`;
+  for (let i = from; i < to; i++){
+    let dots = "";
+    for (let v = 1; v <= 7; v++){
+      const s = dotSize(v);
+      dots += `<button class="dot${state.answers[i] === v ? " on" : ""}" data-i="${i}" data-v="${v}" style="width:${s}px;height:${s}px" aria-label="${v}"></button>`;
+    }
+    html += `<div class="item" id="it${i}"><p class="q">${esc(ITEMS[i])}</p>
+      <div class="scale">${dots}</div>
+      <div class="ends"><span>当てはまらない</span><span>当てはまる</span></div></div>`;
+  }
+  html += `<button class="btn" id="next">${p + 1 < pages ? "次へ" : "診断結果を見る"}</button>`;
+  app.innerHTML = html;
+  app.querySelectorAll(".dot").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, v = +b.dataset.v;
+    state.answers[i] = v;
+    app.querySelectorAll(`.dot[data-i="${i}"]`).forEach(x => x.classList.toggle("on", +x.dataset.v === v));
+    document.getElementById("it" + i).classList.remove("miss");
+  });
+  document.getElementById("next").onclick = () => {
+    const miss = [];
+    for (let i = from; i < to; i++) if (state.answers[i] == null) miss.push(i);
+    if (miss.length){
+      miss.forEach(i => document.getElementById("it" + i).classList.add("miss"));
+      document.getElementById("it" + miss[0]).scrollIntoView({behavior: "smooth", block: "center"});
+      return;
+    }
+    if (p + 1 < pages){ state.page++; render(); }
+    else { state.screen = "analyzing"; render(); }
+  };
+}
+
+function viewAnalyzing(){
+  app.innerHTML = `${BRAND}<div class="loading"><div class="spin"></div><p class="step" id="step"></p></div>`;
+  const steps = ["回答を集計しています…", "行動傾向のプロフィールを作成しています…", "診断結果を作成しています…"];
+  steps.forEach((s, k) => setTimeout(() => { const el = document.getElementById("step"); if (el) el.textContent = s; }, k * 1100));
+  setTimeout(() => { state.screen = "result"; state.answers = Array(ITEMS.length).fill(null); render(); }, steps.length * 1100 + 300);
+}
+
+function viewResult(){
+  const t = TYPES[state.type];
+  app.innerHTML = `${BRAND}
+    <div class="type"><p class="lab">あなたのタイプ</p><p class="nm">${esc(t.name)}</p><p class="cd">${esc(t.code)} 型</p><p class="tg">${esc(t.tag)}</p></div>
+    <div class="card res"><p class="small" style="margin-bottom:8px">あなたの性格の特徴</p><p>${RESULT.map(esc).join("")}</p></div>
+    <h2>この診断結果は，あなたにどのくらい当てはまっていますか</h2>
+    <p class="small" style="margin:0">0（まったく当たっていない）〜 5（非常によく当たっている）から選んでください。</p>
+    <div class="rate">${[0,1,2,3,4,5].map(v => `<button data-v="${v}" class="${state.rating === v ? "on" : ""}">${v}</button>`).join("")}</div>
+    <div class="ends"><span>まったく当たっていない</span><span>非常によく当たっている</span></div>
+    <div id="send"></div>
+    ${resetBtn()}`;
+  app.querySelectorAll(".rate button").forEach(b => b.onclick = () => { state.rating = +b.dataset.v; save(); viewResultKeepScroll(); });
+  renderSend();
+  bindReset();
+}
+function viewResultKeepScroll(){ const y = window.scrollY; viewResult(); window.scrollTo(0, y); }
+
+function buildFormUrl(){
+  if (!FORM_URL || !ENTRY.rating || state.rating == null) return "";
+  const t = TYPES[state.type];
+  const pairs = [[ENTRY.id, state.id], [ENTRY.type, t.name], [ENTRY.rating, String(state.rating)]].filter(([k]) => k);
+  const q = pairs.map(([k, v]) => `entry.${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+  return FORM_URL + (FORM_URL.includes("?") ? "&" : "?") + "usp=pp_url&" + q;
+}
+function renderSend(){
+  const box = document.getElementById("send");
+  if (state.rating == null){ box.innerHTML = `<button class="btn" disabled>評定を送る</button>`; return; }
+  const url = buildFormUrl();
+  if (!url){
+    box.innerHTML = `<div class="card"><p class="small" style="margin:0">（教員の方へ）FORM_URL と ENTRY がまだ設定されていません。index.html の先頭の設定を書き換えてください。<br>評定：${state.rating}</p></div>`;
+    return;
+  }
+  box.innerHTML = `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">評定を送る</a>
+    <p class="small" style="margin-top:8px">フォームが開いたら，内容を変えずに一番下の<b>「送信」</b>を押してください。送られるのは，この評定（0〜5）とタイプ名だけです。</p>`;
+}
+
+function resetBtn(){ return `<button class="reset" id="reset">最初からやり直す</button>`; }
+function bindReset(){
+  const r = document.getElementById("reset");
+  if (!r) return;
+  let armed = false;
+  r.onclick = () => {
+    if (!armed){ armed = true; r.textContent = "もう一度押すと，最初に戻ります"; return; }
+    // やり直してもタイプと端末IDは変えない（同じ端末で別のタイプが出ないようにする）
+    const keep = {id: state.id, type: state.type};
+    state = Object.assign(newState(), keep, {rating: null}); render();
+  };
+}
+
+render();
+</script>
+</body>
+</html>
